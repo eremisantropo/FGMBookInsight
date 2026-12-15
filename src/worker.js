@@ -9,6 +9,13 @@ export default {async fetch(req,env){
  const {results}=await env.DB.prepare("SELECT id,title,author FROM books WHERE id LIKE ? ORDER BY created DESC LIMIT 100").bind('v6|%').all();return json(results);}
  if(u.pathname==='/api/book'&&req.method==='GET'){
  const row=await env.DB.prepare('SELECT * FROM books WHERE id=?').bind(u.searchParams.get('id')).first();return row?json(JSON.parse(row.data)):json({error:'Opera non trovata'},404);}
+ if(u.pathname==='/api/search'&&req.method==='GET'){
+ const title=(u.searchParams.get('title')||'').trim(),author=(u.searchParams.get('author')||'').trim();
+ if((!title&&!author)||title.length>200||author.length>200)return json({error:'Inserisci titolo o autore'},400);
+ const res=await fetch('https://openlibrary.org/search.json?'+new URLSearchParams({...title?{title}:{},...author?{author}:{},limit:'30',fields:'key,title,author_name,first_publish_year,cover_i'}));
+ if(!res.ok)return json({error:'Catalogo temporaneamente indisponibile'},503);
+ const data=await res.json();return json((data.docs||[]).filter(d=>d.title&&d.author_name?.length).map(d=>({title:d.title,author:d.author_name[0],year:d.first_publish_year,cover:d.cover_i})));
+ }
  if(u.pathname==='/api/analyze'&&req.method==='POST'){
  let {title,author='',mode='discover'}=await req.json();
  if(!['discover','study'].includes(mode))return json({error:'Modalità non valida'},400);
