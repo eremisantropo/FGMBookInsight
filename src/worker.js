@@ -16,7 +16,7 @@ export default {async fetch(req,env){
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req);
   try{
     if(path==='/api/ai-status'&&req.method==='GET'){
-      const model='@cf/meta/llama-3.1-8b-instruct';
+      const model='@cf/meta/llama-3.1-8b-instruct-fp8';
       if(!env.AI)return json({ok:false,stage:'binding',model},503);
       try{
         const result=await env.AI.run(model,{messages:[{role:'user',content:'Rispondi soltanto con la parola OK.'}],max_tokens:12});
