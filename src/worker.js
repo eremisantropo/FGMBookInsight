@@ -22,7 +22,7 @@ export default {async fetch(req,env){
         const result=await env.AI.run(model,{messages:[{role:'user',content:'Rispondi soltanto con la parola OK.'}],max_tokens:12});
         const response=typeof result?.response==='string'?result.response.trim():'';
         return json({ok:Boolean(response),stage:'inference',model,response:response.slice(0,100)},response?200:502);
-      }catch(e){console.error('AI diagnostic',e?.name,e?.message);return json({ok:false,stage:'inference',model},502);}
+      }catch(e){console.error('AI diagnostic',e?.name,e?.message);return json({ok:false,stage:'inference',model,error:String(e?.message??'Unknown error').replace(/(?:Bearer\s+|token[=:]\s*)[^\s,;]+/gi,'[redacted]').slice(0,350)},502);}
     }
     const collab=await routeCollaboration(req,env,json);
     if(collab)return collab;
