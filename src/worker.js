@@ -6,7 +6,7 @@ export default {async fetch(req,env){
  if(!env.DB)return json({error:'Database D1 non configurato'},503);
  await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS books (id TEXT PRIMARY KEY,title TEXT NOT NULL,author TEXT NOT NULL,data TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS contributions (id INTEGER PRIMARY KEY AUTOINCREMENT,book_id TEXT NOT NULL REFERENCES books(id),proposal TEXT NOT NULL,status TEXT DEFAULT 'pending',created TEXT DEFAULT CURRENT_TIMESTAMP)")]);
  if(u.pathname==='/api/library'&&req.method==='GET'){
- const {results}=await env.DB.prepare('SELECT id,title,author FROM books WHERE id LIKE 'v6|%' ORDER BY created DESC LIMIT 100').all();return json(results);}
+ const {results}=await env.DB.prepare("SELECT id,title,author FROM books WHERE id LIKE ? ORDER BY created DESC LIMIT 100").bind('v6|%').all();return json(results);}
  if(u.pathname==='/api/book'&&req.method==='GET'){
  const row=await env.DB.prepare('SELECT * FROM books WHERE id=?').bind(u.searchParams.get('id')).first();return row?json(JSON.parse(row.data)):json({error:'Opera non trovata'},404);}
  if(u.pathname==='/api/analyze'&&req.method==='POST'){
