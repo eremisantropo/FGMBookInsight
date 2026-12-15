@@ -1,0 +1,47 @@
+name: BookInsight verification
+on:
+  push:
+    branches: [book-engine-lab]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      BOOK_TEST_ADMIN: test-only-browser-curator-not-for-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - name: Test real browser against local Worker and D1
+        shell: bash
+        run: |
+          set -euo pipefail
+          state="$(mktemp -d)"
+          export CHROMIUM_PATH="$(command -v google-chrome || command -v chromium)"
+          export BOOK_TEST_PDF="$RUNNER_TEMP/Marcovaldo-collaudo.pdf"
+          npx --yes wrangler@4.173.1 d1 migrations apply DB --local --persist-to "$state"
+          npx --yes wrangler@4.173.1 dev --local --persist-to "$state" --ip 127.0.0.1 --port 8793 --var ADMIN_TOKEN:"$BOOK_TEST_ADMIN" >"$state/worker.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8793/ >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          node scripts/browser-test.mjs || { tail -50 "$state/worker.log"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esempio-pdf-marcovaldo
+          path: ${{ runner.temp }}/Marcovaldo-collaudo.pdf
