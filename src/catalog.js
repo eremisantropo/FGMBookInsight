@@ -64,7 +64,7 @@ const display = x=>({...x,year:Number.isInteger(x.year)&&x.year>=0&&x.year<=2100
 function merge(items,title,author) {
   const groups=[];
   for(const item of items){
-    if(!item?.title||!item?.author)continue;
+    if(!item?.title||!item?.author||/^(various|unknown|anonymous|aa vv|autori vari)$/i.test(norm(item.author)))continue;
     const score=rank(item,title,author);
     if(score<0)continue;
     const existing=groups.find(x=>{
