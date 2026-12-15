@@ -15,6 +15,15 @@ export default {async fetch(req,env){
   const u=new URL(req.url), path=u.pathname;
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req);
   try{
+    if(path==='/api/ai-status'&&req.method==='GET'){
+      const model='@cf/meta/llama-3.1-8b-instruct';
+      if(!env.AI)return json({ok:false,stage:'binding',model},503);
+      try{
+        const result=await env.AI.run(model,{messages:[{role:'user',content:'Rispondi soltanto con la parola OK.'}],max_tokens:12});
+        const response=typeof result?.response==='string'?result.response.trim():'';
+        return json({ok:Boolean(response),stage:'inference',model,response:response.slice(0,100)},response?200:502);
+      }catch(e){console.error('AI diagnostic',e?.name,e?.message);return json({ok:false,stage:'inference',model},502);}
+    }
     const collab=await routeCollaboration(req,env,json);
     if(collab)return collab;
     if(path==='/api/search'&&req.method==='GET'){
