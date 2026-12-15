@@ -2,6 +2,7 @@ import {marcovaldo, calvinoWorks} from './seed-books.js';
 
 const agent='FGMBookInsight/2.0 (+https://github.com/eremisantropo/FGMBookInsight)';
 export const norm = s => String(s??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+const identityTitle=s=>norm(s).replace(/^(?:il|lo|la|i|gli|le|l|un|una|the) /,'');
 const tokens = s => norm(s).split(' ').filter(Boolean);
 const variants = s => [s, s.split(/[:;–—]|\s+ovvero\s+/i)[0]];
 function near(a,b) {
@@ -25,7 +26,7 @@ function titleScore(query,title){
   let best=0;
   for(const name of variants(String(title))) {
     const n=norm(name);
-    if(n===q)return 1;
+    if(n===q||identityTitle(n)===identityTitle(q))return 1;
     if(n.startsWith(q+' ')&&q.length>=5)best=Math.max(best,.93);
     best=Math.max(best,near(q,n)*.92);
   }
@@ -69,10 +70,9 @@ function merge(items,title,author) {
     const existing=groups.find(x=>{
       if(norm(x.author)!==norm(item.author))return false;
       if(x.key.startsWith('seed:')||item.key.startsWith('seed:'))return titleScore(x.title,item.title)>=.93||titleScore(item.title,x.title)>=.93;
-      return norm(x.title)===norm(item.title) &&
-        (x.key===item.key || (x.key.startsWith('open:')!==item.key.startsWith('open:') && x.year&&x.year===item.year));
+      return identityTitle(x.title)===identityTitle(item.title);
     });
-    if(existing) {for(const source of item.sources??[])if(!existing.sources.some(s=>s.url===source.url))existing.sources.push(source);continue;}
+    if(existing) {if(item.key.startsWith('wiki:')&&existing.key.startsWith('open:')){existing.title=item.title;existing.year=null;} for(const source of item.sources??[])if(!existing.sources.some(s=>s.url===source.url))existing.sources.push(source);continue;}
     groups.push(display({...item,score,sources:[...(item.sources??[])]}));
   }
   return groups.sort((a,b)=>b.score-a.score).slice(0,30);
