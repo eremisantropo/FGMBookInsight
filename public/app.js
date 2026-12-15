@@ -95,6 +95,7 @@ function candidates(items,mode){
   status(items.length?'Scegli l’opera dai risultati.':'Nessuna corrispondenza nel catalogo interrogato.');
   for(const b of items){
     const s=el('section',null,root);el('h3',b.title,s);el('p',[b.author,b.year].filter(Boolean).join(' · '),s);
+    if(b.sources?.[0])sourceLink(el('p',null,s),b.sources[0].title,b.sources[0].url);
     add(s,'Apri scheda',()=>analyze(mode,b));
   }
 }

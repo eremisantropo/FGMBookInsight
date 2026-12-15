@@ -143,8 +143,12 @@ export async function catalogSearch({title='',author=''}={},env={},fetcher=fetch
   }
   if(a.status===200&&!merge(candidates,title,author).length){
     const q=[];
-    const field=(name,raw)=>{const words=tokens(raw).slice(0,8);if(words.length)q.push(name+':('+words.map(x=>x+(x.length>=4?'~1':'')).join(' AND ')+')');};
-    field('title',title);field('author',author);
+    const anchors=raw=>tokens(raw).filter(x=>x.length>=4)
+      .sort((a,b)=>b.length-a.length).slice(0,2).map(x=>x+'~1').join(' OR ');
+    // Retrieve candidates broadly using just one field, then re-check both locally.
+    const t=anchors(title), a=anchors(author);
+    if(t)q.push('title:('+t+')');
+    else if(a)q.push('author:('+a+')');
     if(q.length){
       const fuzzy=new URL(ol);fuzzy.searchParams.delete('title');fuzzy.searchParams.delete('author');
       fuzzy.searchParams.set('q',q.join(' AND '));fuzzy.searchParams.set('limit','14');
