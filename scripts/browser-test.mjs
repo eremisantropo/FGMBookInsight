@@ -71,6 +71,13 @@ try{
   assert.equal(publicEntries.some(x=>x.text===note),true);
   const real=await request('search?title=Orgoglio%20e%20pregiudizio&author=Jane%20Austen');
   console.log('real external catalog:',JSON.stringify({providers:real.providers,first:real.items[0]?.title,records:real.items.length}));
-  if(process.env.REQUIRE_EXTERNAL==='1')assert.ok(real.items.some(x=>x.author==='Jane Austen'));
+  const austen=real.items.find(x=>x.author==='Jane Austen');
+  if(process.env.REQUIRE_EXTERNAL==='1')assert.ok(austen);
+  if(austen){
+    const broader=await request('analyze',{title:austen.title,author:austen.author,mode:'study',key:austen.key});
+    assert.equal(broader.author,'Jane Austen');
+    assert.deepEqual(broader.chapters,[]);
+    console.log('Non-curated study confirmed; cited encyclopedia extract:',Boolean(broader.context));
+  }
   console.log('Browser passed: typo, author-only, spoiler separation, study, 100/100, save, PDF, scoped contributor, human approval');
 }finally{await browser.close();}

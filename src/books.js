@@ -5,24 +5,23 @@ const infoSource='https://it.wikipedia.org/wiki/';
 function titleMatches(title,page){const t=norm(title),p=norm(page);return p===t||p.startsWith(t+' ');}
 async function studySources(work, fetcher) {
   const sources=[];
-  const old=work.sources?.find(x=>x.type==='catalogo'&&x.url?.startsWith('https://openlibrary.org/works/'));
-  const [w,wiki]=await Promise.all([
-    old ? fetchJson(old.url+'.json',{fetcher}) : Promise.resolve({value:null}),
-    fetchJson('https://it.wikipedia.org/w/api.php?'+new URLSearchParams({
-      action:'query',generator:'search',gsrsearch:work.title+' '+work.author,gsrlimit:'4',format:'json',
-      prop:'extracts|info',exintro:'1',explaintext:'1',inprop:'url',exlimit:'4'
-    }),{fetcher})
-  ]);
-  let hasCatalogDescription=false;
-  if(w.value){const x=w.value.description;hasCatalogDescription=typeof x==='string'||typeof x?.value==='string';}
+  const wiki=await fetchJson('https://it.wikipedia.org/w/api.php?'+new URLSearchParams({
+    action:'query',generator:'search',gsrsearch:work.title+' '+work.author,gsrlimit:'4',format:'json',
+    prop:'extracts|info',exintro:'1',explaintext:'1',inprop:'url',exlimit:'4'
+  }),{fetcher});
+  let context=null;
   for(const p of Object.values(wiki.value?.query?.pages??{})){
     if(typeof p.title==='string'&&titleMatches(work.title,p.title)&&typeof p.extract==='string'&&
         norm(p.extract).includes(norm(work.author))&&p.fullurl?.startsWith(infoSource)){
-      sources.push({title:p.title+' · Wikipedia (voce contestuale)',url:p.fullurl,type:'enciclopedia'});
+      const title=p.title+' · Wikipedia (voce contestuale)';
+      sources.push({title,url:p.fullurl,type:'enciclopedia'});
+      // Short, explicit quotation, not an asserted plot or a list of chapters.
+      const words=p.extract.trim().split(/\s+/);
+      if(words.length>=8)context={title,text:words.slice(0,20).join(' ')+(words.length>20?'…':'')};
       break;
     }
   }
-  return {sources,hasCatalogDescription};
+  return {sources,context};
 }
 export function bookId(work,mode){return 'v7|'+mode+'|'+work.key;}
 export async function makeBook(work,mode,fetcher=fetch){
@@ -50,7 +49,9 @@ export async function makeBook(work,mode,fetcher=fetch){
   if(mode==='discover')return b;
   const extra=await studySources(work,fetcher);
   return {...b,sources:[...b.sources,...extra.sources],chapters:[],characters:[],concepts:[],quiz:[],
-    limitations:noText+(extra.sources.length?' Una voce enciclopedica pertinente è elencata tra le fonti, senza ricavarne capitoli.':'')};
+    context:extra.context?'Breve estratto dalla voce enciclopedica (CC BY-SA): «'+extra.context.text+'»':undefined,
+    sectionSources:extra.context?{context:[extra.context.title]}:{},
+    limitations:noText+(extra.sources.length?' La voce enciclopedica non basta per dedurre capitoli, personaggi o quiz.':'')};
 }
 export function publicBook(data) {
   // A discovery request or legacy row must never expose study fields or an editorial addendum.

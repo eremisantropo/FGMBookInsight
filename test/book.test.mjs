@@ -111,3 +111,17 @@ test('fallback fuzzy query for a non-curated book validates candidate again',asy
  assert.ok(seen.some(u=>u.searchParams.get('q')?.includes('moby~1')));
  assert.deepEqual(r.items.map(x=>x.author),['Herman Melville']);
 });
+
+test('non-curated study can quote brief corroborated context but not fabricate contents',async()=>{
+ const work={key:'open:OL777W',title:'Titolo verificato',author:'Autore Corretto',sources:[]};
+ const authoritative=async()=>Response.json({query:{pages:{
+   1:{title:'Titolo verificato',extract:'Titolo verificato è una raccolta pubblicata da Autore Corretto in più edizioni. Questa voce presenta i dati bibliografici e non riproduce il testo integrale della raccolta.',fullurl:'https://it.wikipedia.org/wiki/Titolo_verificato'},
+   2:{title:'Titolo verificato',extract:'Titolo verificato è un’opera molto diversa attribuita a Sbagliato Autore.',fullurl:'https://it.wikipedia.org/wiki/Omonimia'}
+ }}});
+ const s=await makeBook(work,'study',authoritative);
+ assert.match(s.context,/CC BY-SA/);
+ assert.equal(s.context.split('«')[1].split('»')[0].split(/\s+/).length,20);
+ assert.ok(s.sources[0].url.endsWith('Titolo_verificato'));
+ assert.deepEqual(s.chapters,[]);
+ assert.equal((await makeBook(work,'discover',authoritative)).context,undefined);
+});
