@@ -4,6 +4,7 @@ export default {async fetch(req,env){
  if(!u.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
  try{
  if(!env.DB)return json({error:'Database D1 non configurato'},503);
+ await env.DB.batch([env.DB.prepare("CREATE TABLE IF NOT EXISTS books (id TEXT PRIMARY KEY,title TEXT NOT NULL,author TEXT NOT NULL,data TEXT NOT NULL,created TEXT DEFAULT CURRENT_TIMESTAMP)"),env.DB.prepare("CREATE TABLE IF NOT EXISTS contributions (id INTEGER PRIMARY KEY AUTOINCREMENT,book_id TEXT NOT NULL REFERENCES books(id),proposal TEXT NOT NULL,status TEXT DEFAULT 'pending',created TEXT DEFAULT CURRENT_TIMESTAMP)")]);
  if(u.pathname==='/api/library'&&req.method==='GET'){
  const {results}=await env.DB.prepare('SELECT id,title,author FROM books ORDER BY created DESC LIMIT 100').all();return json(results);}
  if(u.pathname==='/api/book'&&req.method==='GET'){
