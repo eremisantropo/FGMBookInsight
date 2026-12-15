@@ -1,0 +1,5 @@
+# Modalità e attendibilità
+
+Studio approfondito è la funzione principale. Scoperta senza spoiler è un percorso separato: premessa, genere, atmosfera, stile, pubblico, autore, edizione e suggerimenti senza svolte narrative o destino dei personaggi. Generare e memorizzare separatamente le due modalità; non mostrare estratti della scheda studio in modalità scoperta. 
+
+Ricerca bibliografica per titolo, autore, ISBN ed edizione. Distinguere metadati, sinossi, testo disponibile legittimamente e interpretazioni. Conservare fonti effettivamente consultate e provenienza per sezione; non inventare URL o citazioni. Metadati e sinossi non dimostrano contenuti dei capitoli. Omettere capitoli, dettagli e quiz quando mancano evidenze sufficienti. Stato verificato riservato a revisione umana. Segnalare incertezze e consentire correzioni. Non presentare una valutazione AI come verifica indipendente. Testare separazione spoiler, libri recenti, omonimie, edizioni e opere sconosciute prima del rilascio pubblico.
