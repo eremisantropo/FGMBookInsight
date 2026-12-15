@@ -5,3 +5,8 @@ compatibility_date = "2026-01-01"
 directory = "./public"
 binding = "ASSETS"
 run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fgmbookinsight-db"
+database_id = "5716d912-93f9-4cd8-a814-476dad8ea191"
