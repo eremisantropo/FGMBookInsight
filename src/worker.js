@@ -44,7 +44,7 @@ export default {async fetch(req,env){
       const id=bookId(work,mode);
       const old=env.DB?await env.DB.prepare('SELECT data FROM books WHERE id=?').bind(id).first():null;
       if(old)return json(publicBook({...JSON.parse(old.data),mode,saved:true}));
-      const book=await makeBook(work,mode);
+      const book=await makeBook(work,mode,fetch,env.AI);
       return json(publicBook({...book,saved:false}));
     }
     if(!env.DB)return json({error:'Database D1 non configurato'},503);
@@ -56,7 +56,7 @@ export default {async fetch(req,env){
       const found=await catalogSearch({title,author},env);
       const work=matchIdentity(found,title,author,key);
       if(!work)return json({error:'Opera non confermata'},404);
-      const book=publicBook(await makeBook(work,mode));
+      const book=publicBook(await makeBook(work,mode,fetch,env.AI));
       await env.DB.prepare('INSERT OR IGNORE INTO books(id,title,author,data) VALUES(?,?,?,?)')
         .bind(book.id,book.title,book.author,JSON.stringify(book)).run();
       return json({ok:true,id:book.id});
